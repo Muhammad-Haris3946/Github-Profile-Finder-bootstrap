@@ -17,12 +17,12 @@
         placeholder="Enter GitHub username" required>
       <button type="submit" class="btn btn-primary">Search</button>
     </form>
-    <div class="mb-3">
-  <h6 class="text-primary mb-1">Search History</h6>
-  <ul id="historyList" class="list-group small"></ul>
-  <button id="clearHistory" class="btn btn-sm btn-outline-danger mt-2">Clear History</button>
-</div>
 
+    <div class="mb-3">
+      <h6 class="text-primary mb-1">Search History</h6>
+      <ul id="historyList" class="list-group small"></ul>
+      <button id="clearHistory" class="btn btn-sm btn-outline-danger mt-2">Clear History</button>
+    </div>
 
     <img id="avatar" src="https://via.placeholder.com/120" alt="Avatar"
       class="rounded-circle border border-4 border-primary mx-auto d-block mb-3"
@@ -37,24 +37,23 @@
     <p class="text-center text-secondary mb-3 small" id="bio">User bio goes here</p>
 
     <div class="d-flex justify-content-between mb-3 text-center flex-nowrap" id="stats">
-      <div class="flex-fill mx-1">
-        <span class="badge bg-primary w-100 p-2 fs-6" id="repos">0 Repos</span>
-      </div>
-      <div class="flex-fill mx-1">
-        <span class="badge bg-success w-100 p-2 fs-6" id="followers">0 Followers</span>
-      </div>
-      <div class="flex-fill mx-1">
-        <span class="badge bg-warning text-dark w-100 p-2 fs-6" id="following">0 Following</span>
-      </div>
+      <div class="flex-fill mx-1"><span class="badge bg-primary w-100 p-2 fs-6" id="repos">0 Repos</span></div>
+      <div class="flex-fill mx-1"><span class="badge bg-success w-100 p-2 fs-6" id="followers">0 Followers</span></div>
+      <div class="flex-fill mx-1"><span class="badge bg-warning text-dark w-100 p-2 fs-6" id="following">0 Following</span></div>
     </div>
+
+    <input type="text" id="repoSearch" class="form-control form-control-sm mb-2" placeholder="Search repositories...">
+    <select id="languageFilter" class="form-select form-select-sm mb-2">
+      <option value="all">All Languages</option>
+    </select>
 
     <div>
       <h6 class="text-primary">Repositories</h6>
       <ul id="repoList" class="list-group small"></ul>
-
-      <button id="toggleRepos" class="btn btn-sm btn-outline-primary mt-2 d-none">
-        Show More
-      </button>
+      <div class="d-flex justify-content-between mt-2">
+        <button id="prevPage" class="btn btn-sm btn-outline-primary">Previous</button>
+        <button id="nextPage" class="btn btn-sm btn-outline-primary">Next</button>
+      </div>
     </div>
 
     <div id="error" class="text-danger small text-center mt-2 d-none"></div>

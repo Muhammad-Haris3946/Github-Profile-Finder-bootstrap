@@ -10,17 +10,20 @@ const followingEl = document.getElementById('following');
 const errorEl = document.getElementById('error');
 const profileLink = document.getElementById('profileLink');
 const repoList = document.getElementById('repoList');
-const toggleBtn = document.getElementById('toggleRepos');
-
+const repoSearchInput = document.getElementById('repoSearch');
+const languageFilter = document.getElementById('languageFilter');
 const historyList = document.getElementById('historyList');
 const clearHistoryBtn = document.getElementById('clearHistory');
+const prevPageBtn = document.getElementById('prevPage');
+const nextPageBtn = document.getElementById('nextPage');
 
-let showAllRepos = false;
 let currentRepos = [];
+let filteredRepos = [];
 let searchHistory = JSON.parse(localStorage.getItem('searchHistory')) || [];
+let currentPage = 1;
+const reposPerPage = 5;
 
 renderHistory();
-
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const username = usernameInput.value.trim();
@@ -31,7 +34,6 @@ form.addEventListener('submit', async (e) => {
   try {
     const res = await fetch(`https://api.github.com/users/${username}`);
     if (!res.ok) throw new Error('User not found');
-
     const data = await res.json();
 
     avatar.src = data.avatar_url;
@@ -42,27 +44,32 @@ form.addEventListener('submit', async (e) => {
     followingEl.textContent = `${data.following} Following`;
     profileLink.href = data.html_url;
 
-    nameEl.classList.remove('d-none');
-    bioEl.classList.remove('d-none');
     statsEl.classList.remove('d-none');
+    errorEl.classList.add('d-none');
 
-    hideLoading();
+    repoSearchInput.value = '';
+    languageFilter.value = 'all';
+
     addToHistory(username);
-    fetchRepos(data.repos_url);
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const reposRes = await fetch(data.repos_url);
+    currentRepos = reposRes.ok ? (await reposRes.json()).sort((a, b) => b.stargazers_count - a.stargazers_count) : [];
+    populateLanguages(currentRepos);
 
+    currentPage = 1;
+    applyFilters();
   } catch (err) {
     showError(err.message);
     resetUI();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 });
 
-toggleBtn.addEventListener('click', () => {
-  showAllRepos = !showAllRepos;
-  renderRepos();
-});
+repoSearchInput.addEventListener('input', () => { currentPage = 1; applyFilters(); });
+languageFilter.addEventListener('change', () => { currentPage = 1; applyFilters(); });
+
+prevPageBtn.addEventListener('click', () => { currentPage--; applyFilters(); });
+nextPageBtn.addEventListener('click', () => { currentPage++; applyFilters(); });
+
 
 clearHistoryBtn.addEventListener('click', () => {
   searchHistory = [];
@@ -70,72 +77,56 @@ clearHistoryBtn.addEventListener('click', () => {
   renderHistory();
 });
 
-async function fetchRepos(url) {
-  repoList.innerHTML = '';
-  toggleBtn.classList.add('d-none');
-  showAllRepos = false;
+function applyFilters() {
+  filteredRepos = currentRepos;
 
-  const res = await fetch(url);
-  const repos = await res.json();
+  const query = repoSearchInput.value.toLowerCase();
+  const lang = languageFilter.value;
 
-  if (repos.length === 0) {
-    repoList.innerHTML = '<li class="list-group-item">No repositories found</li>';
-    return;
-  }
+  if (query) filteredRepos = filteredRepos.filter(r => r.name.toLowerCase().includes(query));
+  if (lang !== 'all') filteredRepos = filteredRepos.filter(r => r.language === lang);
 
-  currentRepos = sortReposByStars(repos);
   renderRepos();
 }
 
+
 function renderRepos() {
   repoList.innerHTML = '';
-  const limit = showAllRepos ? currentRepos.length : 5;
+  const totalPages = Math.ceil(filteredRepos.length / reposPerPage);
+  const start = (currentPage - 1) * reposPerPage;
+  const end = start + reposPerPage;
 
-  currentRepos.slice(0, limit).forEach(repo => {
+  filteredRepos.slice(start, end).forEach(repo => {
     const li = document.createElement('li');
     li.className = 'list-group-item';
-    li.innerHTML = `
-      <a href="${repo.html_url}" target="_blank" class="text-decoration-none fw-semibold">
-        ${repo.name}
-      </a>
-      <div class="small text-muted">
-        ⭐ ${repo.stargazers_count} | 🧠 ${repo.language || 'N/A'}
-      </div>
-    `;
+    li.innerHTML = `<a href="${repo.html_url}" target="_blank">${repo.name}</a>
+                    <div class="small text-muted">⭐ ${repo.stargazers_count} | ${repo.language || 'N/A'}</div>`;
     repoList.appendChild(li);
   });
 
-  if (currentRepos.length > 5) {
-    toggleBtn.classList.remove('d-none');
-    toggleBtn.textContent = showAllRepos ? 'Show Less' : 'Show More';
-  }
+  prevPageBtn.disabled = currentPage <= 1;
+  nextPageBtn.disabled = currentPage >= totalPages || totalPages === 0;
 }
 
-function sortReposByStars(repos) {
-  return repos.sort((a, b) => b.stargazers_count - a.stargazers_count);
+
+function populateLanguages(repos) {
+  languageFilter.innerHTML = '<option value="all">All Languages</option>';
+  [...new Set(repos.map(r => r.language).filter(Boolean))].forEach(lang => {
+    const option = document.createElement('option');
+    option.value = lang;
+    option.textContent = lang;
+    languageFilter.appendChild(option);
+  });
 }
 
-function showLoading(message) {
-  errorEl.textContent = message;
-  errorEl.classList.remove('d-none');
-}
-
-function hideLoading() {
-  errorEl.classList.add('d-none');
-}
-
-function showError(message) {
-  errorEl.textContent = message;
-  errorEl.classList.remove('d-none');
-}
-
+function showLoading(msg) { errorEl.textContent = msg; errorEl.classList.remove('d-none'); }
+function showError(msg) { errorEl.textContent = msg; errorEl.classList.remove('d-none'); }
 function resetUI() {
   avatar.src = 'https://via.placeholder.com/120';
-  nameEl.classList.add('d-none');
-  bioEl.classList.add('d-none');
   statsEl.classList.add('d-none');
   repoList.innerHTML = '';
-  toggleBtn.classList.add('d-none');
+  prevPageBtn.disabled = true;
+  nextPageBtn.disabled = true;
 }
 
 function addToHistory(username) {
@@ -152,12 +143,8 @@ function renderHistory() {
   searchHistory.forEach(user => {
     const li = document.createElement('li');
     li.className = 'list-group-item list-group-item-action';
-    li.style.cursor = 'pointer';
     li.textContent = user;
-    li.addEventListener('click', () => {
-      usernameInput.value = user;
-      form.dispatchEvent(new Event('submit'));
-    });
+    li.onclick = () => { usernameInput.value = user; form.dispatchEvent(new Event('submit')); };
     historyList.appendChild(li);
   });
 }
